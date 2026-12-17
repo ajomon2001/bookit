@@ -36,6 +36,49 @@ app.post("/services", (req, res) => {
   res.status(201).json(service);
 });
 
+app.get("/services/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const service = services.find((s) => s.id === id);
+
+  if (!service) {
+    res.status(404).json({ error: "Service not found" });
+    return;
+  }
+
+  res.json(service);
+});
+
+app.put("/services/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const service = services.find((s) => s.id === id);
+
+  if (!service) {
+    res.status(404).json({ error: "Service not found" });
+    return;
+  }
+
+  const { name, durationMinutes, price } = req.body;
+
+  if (name !== undefined) service.name = name;
+  if (durationMinutes !== undefined) service.durationMinutes = durationMinutes;
+  if (price !== undefined) service.price = price;
+
+  res.json(service);
+});
+
+app.delete("/services/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const index = services.findIndex((s) => s.id === id);
+
+  if (index === -1) {
+    res.status(404).json({ error: "Service not found" });
+    return;
+  }
+
+  services.splice(index, 1);
+  res.status(204).send();
+});
+
 app.listen(3000, () => {
   console.log("Server running on http://localhost:3000");
 });
