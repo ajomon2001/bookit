@@ -54,7 +54,30 @@ async function registerAndLogin(email: string, makeOwner = false) {
   });
   return res.body.token as string;
 }
+function futureTime(daysAhead: number, hour: number, minute = 0) {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + daysAhead);
+  d.setUTCHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
 
+async function createService(durationMinutes = 30) {
+  const ownerToken = await registerAndLogin("owner@example.com", true);
+  const res = await api("/services", {
+    method: "POST",
+    token: ownerToken,
+    body: { name: "Test service", durationMinutes, price: 10 },
+  });
+  return res.body.id as number;
+}
+
+async function book(token: string, serviceId: number, startTime: string) {
+  return api("/bookings", {
+    method: "POST",
+    token,
+    body: { serviceId, customerName: "Test", startTime },
+  });
+}
 test("GET /health returns ok", async () => {
   const res = await api("/health");
   assert.equal(res.status, 200);
@@ -120,4 +143,78 @@ test("an owner can create a service (201)", async () => {
   });
   assert.equal(res.status, 201);
   assert.equal(res.body.name, "Haircut");
+});
+test("booking without a token returns 401", async () => {
+  const res = await api("/bookings", {
+    method: "POST",
+    body: { serviceId: 1, customerName: "Test", startTime: futureTime(9, 9) },
+  });
+  assert.equal(res.status, 401);
+});
+
+test("a customer can book a service", async () => {
+  const serviceId = await createService();
+  const token = await registerAndLogin("c1@example.com");
+  const res = await book(token, serviceId, futureTime(10, 9));
+  assert.equal(res.status, 201);
+  assert.equal(res.body.serviceId, serviceId);
+});
+
+test("an overlapping booking is rejected with 409", async () => {
+  const serviceId = await createService(30);
+  const token = await registerAndLogin("c2@example.com");
+  const first = await book(token, serviceId, futureTime(11, 10));
+  assert.equal(first.status, 201);
+  const clash = await book(token, serviceId, futureTime(11, 10, 15));
+  assert.equal(clash.status, 409);
+});
+
+test("a booking that starts exactly when another ends is allowed", async () => {
+  const serviceId = await createService(30);
+  const token = await registerAndLogin("c3@example.com");
+  const first = await book(token, serviceId, futureTime(12, 10));
+  const second = await book(token, serviceId, futureTime(12, 10, 30));
+  assert.equal(first.status, 201);
+  assert.equal(second.status, 201);
+});
+
+test("a booking in the past is rejected with 400", async () => {
+  const serviceId = await createService();
+  const token = await registerAndLogin("c4@example.com");
+  const res = await book(token, serviceId, "2020-01-01T10:00:00Z");
+  assert.equal(res.status, 400);
+});
+
+test("customers see only their own bookings, the owner sees all", async () => {
+  const serviceId = await createService();
+  const tokenA = await registerAndLogin("ca@example.com");
+  const tokenB = await registerAndLogin("cb@example.com");
+  const ownerToken = await registerAndLogin("owner@example.com", true);
+
+  await book(tokenA, serviceId, futureTime(13, 9));
+  await book(tokenB, serviceId, futureTime(13, 11));
+
+  const listA = await api("/bookings", { token: tokenA });
+  const listOwner = await api("/bookings", { token: ownerToken });
+
+  assert.equal(listA.body.length, 1);
+  assert.ok(listOwner.body.length >= 2);
+});
+
+test("a customer cannot cancel someone else's booking but can cancel their own", async () => {
+  const serviceId = await createService();
+  const tokenA = await registerAndLogin("cc@example.com");
+  const tokenB = await registerAndLogin("cd@example.com");
+
+  const created = await book(tokenA, serviceId, futureTime(14, 9));
+  const id = created.body.id;
+
+  const other = await api(`/bookings/${id}`, { method: "DELETE", token: tokenB });
+  assert.equal(other.status, 404);
+
+  const own = await api(`/bookings/${id}`, { method: "DELETE", token: tokenA });
+  assert.equal(own.status, 204);
+
+  const rebook = await book(tokenB, serviceId, futureTime(14, 9));
+  assert.equal(rebook.status, 201);
 });
