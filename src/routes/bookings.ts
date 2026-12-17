@@ -36,7 +36,12 @@ router.post("/", (req, res) => {
   }
 
   const { serviceId, customerName, startTime } = result.data;
-
+if (new Date(startTime).getTime() <= Date.now()) {
+  res.status(400).json({
+    errors: [{ field: "startTime", message: "startTime must be in the future" }],
+  });
+  return;
+}
   const service = db
     .prepare("SELECT id, duration_minutes AS durationMinutes FROM services WHERE id = ?")
     .get(serviceId) as unknown as { id: number; durationMinutes: number } | undefined;
@@ -77,5 +82,29 @@ router.post("/", (req, res) => {
     .get(info.lastInsertRowid) as unknown as Booking;
   res.status(201).json(booking);
 });
+router.get("/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const booking = db
+    .prepare(`${selectBooking} WHERE b.id = ?`)
+    .get(id) as unknown as Booking | undefined;
 
+  if (!booking) {
+    res.status(404).json({ error: "Booking not found" });
+    return;
+  }
+
+  res.json(booking);
+});
+
+router.delete("/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const info = db.prepare("DELETE FROM bookings WHERE id = ?").run(id);
+
+  if (info.changes === 0) {
+    res.status(404).json({ error: "Booking not found" });
+    return;
+  }
+
+  res.status(204).send();
+});
 export default router;
