@@ -71,72 +71,81 @@ export default function BookingSection({ token, services, onLogout }: Props) {
     }
   }
 
-  return (
-    <section>
-      <h2>Book a service</h2>
+    return (
+    <div>
+      <section className="card">
+        <h2>Book a service</h2>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>
-            Service{" "}
-            <select
-              value={serviceId}
-              onChange={(e) => setServiceId(e.target.value)}
-              required
-            >
-              <option value="">Choose a service</option>
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.durationMinutes} min)
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <form onSubmit={handleSubmit}>
+          <div>
+            <label>
+              Service
+              <select
+                value={serviceId}
+                onChange={(e) => setServiceId(e.target.value)}
+                required
+              >
+                <option value="">Choose a service</option>
+                {services.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.durationMinutes} min)
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-        <div>
-          <label>
-            Your name{" "}
-            <input
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              required
-            />
-          </label>
-        </div>
+          <div>
+            <label>
+              Your name
+              <input
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                required
+              />
+            </label>
+          </div>
 
-        <div>
-          <label>
-            Date and time{" "}
-            <input
-              type="datetime-local"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              required
-            />
-          </label>
-        </div>
+          <div>
+            <label>
+              Date and time
+              <input
+                type="datetime-local"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                required
+              />
+            </label>
+          </div>
 
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
+          {error && <p className="error">{error}</p>}
 
-        <button type="submit" disabled={busy}>
-          {busy ? "Booking..." : "Book"}
-        </button>
-      </form>
+          <button type="submit" disabled={busy}>
+            {busy ? "Booking..." : "Book"}
+          </button>
+        </form>
+      </section>
 
-      <h2>Your bookings</h2>
+      <section className="card">
+        <h2>Your bookings</h2>
 
-      {bookings.length === 0 && <p>No bookings yet.</p>}
+        {bookings.length === 0 && <p>No bookings yet.</p>}
 
-      <ul>
-        {bookings.map((b) => (
-          <li key={b.id}>
-            {b.serviceName} for {b.customerName} on{" "}
-            {new Date(b.startTime).toLocaleString()}{" "}
-            <button onClick={() => handleCancel(b.id)}>Cancel</button>
-          </li>
-        ))}
-      </ul>
-    </section>
+        <ul>
+          {bookings.map((b) => (
+            <li key={b.id}>
+              <span>
+                {b.serviceName} for {b.customerName}
+                <br />
+                {new Date(b.startTime).toLocaleString()}
+              </span>
+              <button className="secondary" onClick={() => handleCancel(b.id)}>
+                Cancel
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }

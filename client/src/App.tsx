@@ -29,31 +29,39 @@ export default function App() {
     setToken(null);
   }
 
-  return (
+    return (
     <main>
       <h1>BookIt</h1>
 
       {token ? (
         <p>
-          You are logged in. <button onClick={handleLogout}>Log out</button>
+          You are logged in.{" "}
+          <button className="secondary" onClick={handleLogout}>
+            Log out
+          </button>
         </p>
       ) : (
         <AuthForm onLogin={handleLogin} />
       )}
 
-      <h2>Services</h2>
+      <section className="card">
+        <h2>Services</h2>
 
-      {loading && <p>Loading...</p>}
-      {error && <p>Could not load services: {error}</p>}
-      {!loading && !error && services.length === 0 && <p>No services yet.</p>}
+        {loading && <p>Loading...</p>}
+        {error && <p className="error">Could not load services: {error}</p>}
+        {!loading && !error && services.length === 0 && <p>No services yet.</p>}
 
-      <ul>
-        {services.map((s) => (
-          <li key={s.id}>
-            {s.name} - {s.durationMinutes} min - ${s.price}
-          </li>
-        ))}
-      </ul>
+        <ul>
+          {services.map((s) => (
+            <li key={s.id}>
+              <span>{s.name}</span>
+              <span>
+                {s.durationMinutes} min - ${s.price}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {token && (
         <BookingSection token={token} services={services} onLogout={handleLogout} />
