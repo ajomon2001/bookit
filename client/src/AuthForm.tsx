@@ -35,7 +35,7 @@ export default function AuthForm({ onLogin }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="card auth-card" onSubmit={handleSubmit}>
       <h2>{mode === "login" ? "Log in" : "Create account"}</h2>
 
       <div>

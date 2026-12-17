@@ -4,6 +4,7 @@ import AuthForm from "./AuthForm";
 import BookingSection from "./BookingSection";
 import OwnerPanel from "./OwnerPanel";
 import { getRole } from "./auth";
+import { toneFor } from "./ui";
 import type { Service } from "./types";
 
 export default function App() {
@@ -11,10 +12,12 @@ export default function App() {
     localStorage.getItem("token")
   );
   const [services, setServices] = useState<Service[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const role = getRole(token);
+  const selected = services.find((s) => s.id === selectedId) ?? null;
 
   async function loadServices() {
     try {
@@ -42,51 +45,80 @@ export default function App() {
   }
 
   return (
-    <main>
-      <h1>BookIt</h1>
+    <>
+      <header className="app-header">
+        <div className="container header-inner">
+          <span className="brand">
+            <span className="logo">B</span>BookIt
+          </span>
+          {token && (
+            <button className="secondary" onClick={handleLogout}>
+              Log out
+            </button>
+          )}
+        </div>
+      </header>
 
-      {token ? (
-        <p>
-          You are logged in.{" "}
-          <button className="secondary" onClick={handleLogout}>
-            Log out
-          </button>
-        </p>
-      ) : (
-        <AuthForm onLogin={handleLogin} />
-      )}
-
-      <section className="card">
-        <h2>Services</h2>
-
-        {loading && <p>Loading...</p>}
-        {error && <p className="error">Could not load services: {error}</p>}
-        {!loading && !error && services.length === 0 && <p>No services yet.</p>}
-
-        <ul>
-          {services.map((s) => (
-            <li key={s.id}>
-              <span>{s.name}</span>
-              <span>
-                {s.durationMinutes} min - ${s.price}
-              </span>
-            </li>
-          ))}
-        </ul>
+      <section className="hero">
+        <div className="container">
+          <h1>Book your next appointment in seconds</h1>
+          <p>Choose a service, pick a time, and you're all set. No phone calls.</p>
+          <a className="btn-light" href="#booking">
+            Book now
+          </a>
+        </div>
       </section>
 
-      {token && (
-        <BookingSection token={token} services={services} onLogout={handleLogout} />
-      )}
+      <main className="container">
+        <div className="layout" id="booking">
+          <section className="card services-card">
+            <h2>Choose a service</h2>
 
-      {token && role === "owner" && (
-        <OwnerPanel
-          token={token}
-          services={services}
-          onChanged={loadServices}
-          onLogout={handleLogout}
-        />
-      )}
-    </main>
+            {loading && <p className="muted">Loading...</p>}
+            {error && <p className="error">Could not load services: {error}</p>}
+            {!loading && !error && services.length === 0 && (
+              <p className="muted">No services yet.</p>
+            )}
+
+            <div className="service-list">
+              {services.map((s) => (
+                <button
+                  type="button"
+                  key={s.id}
+                  className={`service-card${s.id === selectedId ? " selected" : ""}`}
+                  onClick={() => setSelectedId(s.id)}
+                >
+                  <span className="avatar" style={{ background: toneFor(s.id) }}>
+                    {s.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="service-info">
+                    <h3>{s.name}</h3>
+                    <span className="muted">{s.durationMinutes} min</span>
+                  </span>
+                  <span className="price">${s.price}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {token ? (
+            <BookingSection token={token} selected={selected} onLogout={handleLogout} />
+          ) : (
+            <AuthForm onLogin={handleLogin} />
+          )}
+        </div>
+
+        {token && role === "owner" && (
+          <OwnerPanel
+            token={token}
+            services={services}
+            onChanged={loadServices}
+            onLogout={handleLogout}
+          />
+        )}
+      </main>
+
+      <footer className="footer">BookIt, a booking portal</footer>
+    </>
   );
 }
