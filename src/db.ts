@@ -19,6 +19,12 @@ db.exec(`
     start_time TEXT NOT NULL,
     FOREIGN KEY (service_id) REFERENCES services(id)
   );
+    CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'customer'
+  );
 `);
 
 export default db;

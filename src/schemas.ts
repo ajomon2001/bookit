@@ -12,3 +12,7 @@ export const createBookingSchema = z.object({
   customerName: z.string().min(1, "customerName cannot be empty"),
   startTime: z.iso.datetime({ offset: true }),
 });
+export const registerSchema = z.object({
+  email: z.email(),
+  password: z.string().min(8, "password must be at least 8 characters"),
+});
