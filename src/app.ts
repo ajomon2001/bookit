@@ -1,7 +1,7 @@
 import express from "express";
 import servicesRouter from "./routes/services";
 import bookingsRouter from "./routes/bookings";
-import authRouter from "./routes/auth";
+import authRouter from "./auth";
 import { requireAuth } from "./middleware/auth";
 
 export const app = express();

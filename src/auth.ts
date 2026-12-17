@@ -1,9 +1,9 @@
 import { Router } from "express";
 import jwt from "jsonwebtoken";
-import { registerSchema, loginSchema } from "../schemas";
-import { hashPassword, verifyPassword } from "../auth/password";
-import { JWT_SECRET } from "../config";
-import db from "../db";
+import { registerSchema, loginSchema } from "./schemas.js";
+import { hashPassword, verifyPassword } from "./auth/password.js";
+import { JWT_SECRET } from "./config.js";
+import db from "./db.js";
 const router = Router();
 
 router.post("/register", (req, res) => {

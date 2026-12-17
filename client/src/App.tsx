@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import AuthForm from "./AuthForm";
 import BookingSection from "./BookingSection";
+import OwnerPanel from "./OwnerPanel";
+import { getRole } from "../../src/auth";
 import type { Service } from "./types";
 
 export default function App() {
@@ -12,11 +14,21 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const role = getRole(token);
+
+  async function loadServices() {
+    try {
+      setServices(await api<Service[]>("/services"));
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load services");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
-    api<Service[]>("/services")
-      .then((data) => setServices(data))
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
+    loadServices();
   }, []);
 
   function handleLogin(newToken: string) {
@@ -29,7 +41,7 @@ export default function App() {
     setToken(null);
   }
 
-    return (
+  return (
     <main>
       <h1>BookIt</h1>
 
@@ -65,6 +77,15 @@ export default function App() {
 
       {token && (
         <BookingSection token={token} services={services} onLogout={handleLogout} />
+      )}
+
+      {token && role === "owner" && (
+        <OwnerPanel
+          token={token}
+          services={services}
+          onChanged={loadServices}
+          onLogout={handleLogout}
+        />
       )}
     </main>
   );

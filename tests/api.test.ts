@@ -218,3 +218,16 @@ test("a customer cannot cancel someone else's booking but can cancel their own",
   const rebook = await book(tokenB, serviceId, futureTime(14, 9));
   assert.equal(rebook.status, 201);
 });
+test("a service that has bookings cannot be deleted (409)", async () => {
+  const serviceId = await createService();
+  const customer = await registerAndLogin("cust-del@example.com");
+  const ownerToken = await registerAndLogin("owner@example.com", true);
+
+  await book(customer, serviceId, futureTime(15, 9));
+
+  const res = await api(`/services/${serviceId}`, {
+    method: "DELETE",
+    token: ownerToken,
+  });
+  assert.equal(res.status, 409);
+});

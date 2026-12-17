@@ -85,6 +85,14 @@ router.put("/:id", requireAuth, requireRole("owner"), (req, res) => {
 
 router.delete("/:id", requireAuth, requireRole("owner"), (req, res) => {
   const id = Number(req.params.id);
+    const used = db
+    .prepare("SELECT COUNT(*) AS count FROM bookings WHERE service_id = ?")
+    .get(id) as unknown as { count: number };
+
+  if (used.count > 0) {
+    res.status(409).json({ error: "Service has bookings and cannot be deleted" });
+    return;
+  }
   const info = db.prepare("DELETE FROM services WHERE id = ?").run(id);
 
   if (info.changes === 0) {
