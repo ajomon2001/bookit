@@ -28,7 +28,7 @@ async function api(
   path: string,
   options: { method?: string; token?: string; body?: unknown } = {}
 ) {
-  const res = await fetch(baseUrl + path, {
+  const res = await fetch(baseUrl + "/api" + path, {
     method: options.method ?? "GET",
     headers: {
       "Content-Type": "application/json",

@@ -3,7 +3,7 @@ import { api } from "./api";
 import AuthForm from "./AuthForm";
 import BookingSection from "./BookingSection";
 import OwnerPanel from "./OwnerPanel";
-import { getRole } from "../../src/auth";
+import { getRole } from "./auth";
 import type { Service } from "./types";
 
 export default function App() {

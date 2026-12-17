@@ -1,5 +1,11 @@
 import { app } from "./app";
+import { seedOwner, seedSampleServices } from "./seed";
 
-app.listen(3000, () => {
-  console.log("Server running on http://localhost:3000");
+seedOwner();
+seedSampleServices();
+
+const port = Number(process.env.PORT) || 3000;
+
+app.listen(port, () => {
+  console.log(`Server running on http://localhost:${port}`);
 });
