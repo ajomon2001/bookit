@@ -1,15 +1,16 @@
 import { Router } from "express";
 import type { Service } from "../types";
 import { createServiceSchema, updateServiceSchema } from "../schemas";
+import db from "../db";
 
 const router = Router();
 
-const services: Service[] = [
-  { id: 1, name: "Haircut", durationMinutes: 30, price: 20 },
-];
-let nextId = 2;
+const columns = "id, name, duration_minutes AS durationMinutes, price";
 
 router.get("/", (req, res) => {
+  const services = db
+    .prepare(`SELECT ${columns} FROM services`)
+    .all() as unknown as Service[];
   res.json(services);
 });
 
@@ -27,14 +28,21 @@ router.post("/", (req, res) => {
   }
 
   const { name, durationMinutes, price } = result.data;
-  const service: Service = { id: nextId++, name, durationMinutes, price };
-  services.push(service);
+  const info = db
+    .prepare("INSERT INTO services (name, duration_minutes, price) VALUES (?, ?, ?)")
+    .run(name, durationMinutes, price);
+
+  const service = db
+    .prepare(`SELECT ${columns} FROM services WHERE id = ?`)
+    .get(info.lastInsertRowid) as unknown as Service;
   res.status(201).json(service);
 });
 
 router.get("/:id", (req, res) => {
   const id = Number(req.params.id);
-  const service = services.find((s) => s.id === id);
+  const service = db
+    .prepare(`SELECT ${columns} FROM services WHERE id = ?`)
+    .get(id) as unknown as Service | undefined;
 
   if (!service) {
     res.status(404).json({ error: "Service not found" });
@@ -46,9 +54,11 @@ router.get("/:id", (req, res) => {
 
 router.put("/:id", (req, res) => {
   const id = Number(req.params.id);
-  const service = services.find((s) => s.id === id);
+  const existing = db
+    .prepare(`SELECT ${columns} FROM services WHERE id = ?`)
+    .get(id) as unknown as Service | undefined;
 
-  if (!service) {
+  if (!existing) {
     res.status(404).json({ error: "Service not found" });
     return;
   }
@@ -65,20 +75,23 @@ router.put("/:id", (req, res) => {
     return;
   }
 
-  Object.assign(service, result.data);
-  res.json(service);
+  const updated = { ...existing, ...result.data };
+  db.prepare(
+    "UPDATE services SET name = ?, duration_minutes = ?, price = ? WHERE id = ?"
+  ).run(updated.name, updated.durationMinutes, updated.price, id);
+
+  res.json(updated);
 });
 
 router.delete("/:id", (req, res) => {
   const id = Number(req.params.id);
-  const index = services.findIndex((s) => s.id === id);
+  const info = db.prepare("DELETE FROM services WHERE id = ?").run(id);
 
-  if (index === -1) {
+  if (info.changes === 0) {
     res.status(404).json({ error: "Service not found" });
     return;
   }
 
-  services.splice(index, 1);
   res.status(204).send();
 });
 
