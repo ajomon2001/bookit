@@ -37,9 +37,34 @@ router.post("/", (req, res) => {
 
   const { serviceId, customerName, startTime } = result.data;
 
-  const service = db.prepare("SELECT id FROM services WHERE id = ?").get(serviceId);
+  const service = db
+    .prepare("SELECT id, duration_minutes AS durationMinutes FROM services WHERE id = ?")
+    .get(serviceId) as unknown as { id: number; durationMinutes: number } | undefined;
+
   if (!service) {
     res.status(404).json({ error: "Service not found" });
+    return;
+  }
+
+  const newStart = new Date(startTime).getTime();
+  const newEnd = newStart + service.durationMinutes * 60_000;
+
+  const existing = db
+    .prepare(
+      `SELECT b.start_time AS startTime, s.duration_minutes AS durationMinutes
+       FROM bookings b
+       JOIN services s ON s.id = b.service_id`
+    )
+    .all() as unknown as { startTime: string; durationMinutes: number }[];
+
+  const conflict = existing.some((b) => {
+    const start = new Date(b.startTime).getTime();
+    const end = start + b.durationMinutes * 60_000;
+    return newStart < end && newEnd > start;
+  });
+
+  if (conflict) {
+    res.status(409).json({ error: "That time slot is already booked" });
     return;
   }
 
