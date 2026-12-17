@@ -4,3 +4,10 @@ export interface Service {
   durationMinutes: number;
   price: number;
 }
+export interface Booking {
+  id: number;
+  serviceId: number;
+  serviceName: string;
+  customerName: string;
+  startTime: string;
+}

@@ -7,3 +7,8 @@ export const createServiceSchema = z.object({
 });
 
 export const updateServiceSchema = createServiceSchema.partial();
+export const createBookingSchema = z.object({
+  serviceId: z.number().int().positive(),
+  customerName: z.string().min(1, "customerName cannot be empty"),
+  startTime: z.iso.datetime({ offset: true }),
+});
