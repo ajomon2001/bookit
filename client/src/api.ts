@@ -1,3 +1,12 @@
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
 export async function api<T>(
   path: string,
   options: { method?: string; token?: string | null; body?: unknown } = {}
@@ -19,7 +28,7 @@ export async function api<T>(
       data?.error ??
       data?.errors?.map((e: { field: string; message: string }) => `${e.field}: ${e.message}`).join(", ") ??
       `Request failed (${res.status})`;
-    throw new Error(message);
+    throw new ApiError(message, res.status);
   }
 
   return data as T;

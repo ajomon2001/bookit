@@ -1,13 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import AuthForm from "./AuthForm";
-
-interface Service {
-  id: number;
-  name: string;
-  durationMinutes: number;
-  price: number;
-}
+import BookingSection from "./BookingSection";
+import type { Service } from "./types";
 
 export default function App() {
   const [token, setToken] = useState<string | null>(() =>
@@ -59,6 +54,10 @@ export default function App() {
           </li>
         ))}
       </ul>
+
+      {token && (
+        <BookingSection token={token} services={services} onLogout={handleLogout} />
+      )}
     </main>
   );
 }
