@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { Booking } from "../types";
 import { createBookingSchema } from "../schemas";
+import type { AuthUser } from "../middleware/auth";
 import db from "../db";
 
 const router = Router();
@@ -8,6 +9,7 @@ const router = Router();
 const selectBooking = `
   SELECT b.id,
          b.service_id AS serviceId,
+         b.user_id AS userId,
          s.name AS serviceName,
          b.customer_name AS customerName,
          b.start_time AS startTime
@@ -16,13 +18,19 @@ const selectBooking = `
 `;
 
 router.get("/", (req, res) => {
-  const bookings = db
-    .prepare(`${selectBooking} ORDER BY b.start_time`)
-    .all() as unknown as Booking[];
+  const user = res.locals.user as AuthUser;
+
+  const bookings = (
+    user.role === "owner"
+      ? db.prepare(`${selectBooking} ORDER BY b.start_time`).all()
+      : db.prepare(`${selectBooking} WHERE b.user_id = ? ORDER BY b.start_time`).all(user.id)
+  ) as unknown as Booking[];
+
   res.json(bookings);
 });
 
 router.post("/", (req, res) => {
+  const user = res.locals.user as AuthUser;
   const result = createBookingSchema.safeParse(req.body);
 
   if (!result.success) {
@@ -36,12 +44,14 @@ router.post("/", (req, res) => {
   }
 
   const { serviceId, customerName, startTime } = result.data;
-if (new Date(startTime).getTime() <= Date.now()) {
-  res.status(400).json({
-    errors: [{ field: "startTime", message: "startTime must be in the future" }],
-  });
-  return;
-}
+
+  if (new Date(startTime).getTime() <= Date.now()) {
+    res.status(400).json({
+      errors: [{ field: "startTime", message: "startTime must be in the future" }],
+    });
+    return;
+  }
+
   const service = db
     .prepare("SELECT id, duration_minutes AS durationMinutes FROM services WHERE id = ?")
     .get(serviceId) as unknown as { id: number; durationMinutes: number } | undefined;
@@ -74,21 +84,25 @@ if (new Date(startTime).getTime() <= Date.now()) {
   }
 
   const info = db
-    .prepare("INSERT INTO bookings (service_id, customer_name, start_time) VALUES (?, ?, ?)")
-    .run(serviceId, customerName, startTime);
+    .prepare(
+      "INSERT INTO bookings (service_id, user_id, customer_name, start_time) VALUES (?, ?, ?, ?)"
+    )
+    .run(serviceId, user.id, customerName, startTime);
 
   const booking = db
     .prepare(`${selectBooking} WHERE b.id = ?`)
     .get(info.lastInsertRowid) as unknown as Booking;
   res.status(201).json(booking);
 });
+
 router.get("/:id", (req, res) => {
+  const user = res.locals.user as AuthUser;
   const id = Number(req.params.id);
   const booking = db
     .prepare(`${selectBooking} WHERE b.id = ?`)
     .get(id) as unknown as Booking | undefined;
 
-  if (!booking) {
+  if (!booking || (user.role !== "owner" && booking.userId !== user.id)) {
     res.status(404).json({ error: "Booking not found" });
     return;
   }
@@ -97,14 +111,19 @@ router.get("/:id", (req, res) => {
 });
 
 router.delete("/:id", (req, res) => {
+  const user = res.locals.user as AuthUser;
   const id = Number(req.params.id);
-  const info = db.prepare("DELETE FROM bookings WHERE id = ?").run(id);
+  const booking = db
+    .prepare("SELECT user_id AS userId FROM bookings WHERE id = ?")
+    .get(id) as unknown as { userId: number } | undefined;
 
-  if (info.changes === 0) {
+  if (!booking || (user.role !== "owner" && booking.userId !== user.id)) {
     res.status(404).json({ error: "Booking not found" });
     return;
   }
 
+  db.prepare("DELETE FROM bookings WHERE id = ?").run(id);
   res.status(204).send();
 });
+
 export default router;

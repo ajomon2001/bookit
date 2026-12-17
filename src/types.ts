@@ -7,6 +7,7 @@ export interface Service {
 export interface Booking {
   id: number;
   serviceId: number;
+  userId: number;
   serviceName: string;
   customerName: string;
   startTime: string;

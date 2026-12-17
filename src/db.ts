@@ -12,13 +12,16 @@ db.exec(`
     price REAL NOT NULL
   );
 
-  CREATE TABLE IF NOT EXISTS bookings (
+    CREATE TABLE IF NOT EXISTS bookings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     service_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
     customer_name TEXT NOT NULL,
     start_time TEXT NOT NULL,
-    FOREIGN KEY (service_id) REFERENCES services(id)
+    FOREIGN KEY (service_id) REFERENCES services(id),
+    FOREIGN KEY (user_id) REFERENCES users(id)
   );
+  
     CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,

@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Service } from "../types";
 import { createServiceSchema, updateServiceSchema } from "../schemas";
 import db from "../db";
-
+import { requireAuth, requireRole } from "../middleware/auth";
 const router = Router();
 
 const columns = "id, name, duration_minutes AS durationMinutes, price";
@@ -14,7 +14,7 @@ router.get("/", (req, res) => {
   res.json(services);
 });
 
-router.post("/", (req, res) => {
+router.post("/", requireAuth, requireRole("owner"), (req, res) => {
   const result = createServiceSchema.safeParse(req.body);
 
   if (!result.success) {
@@ -52,7 +52,7 @@ router.get("/:id", (req, res) => {
   res.json(service);
 });
 
-router.put("/:id", (req, res) => {
+router.put("/:id", requireAuth, requireRole("owner"), (req, res) => {
   const id = Number(req.params.id);
   const existing = db
     .prepare(`SELECT ${columns} FROM services WHERE id = ?`)
@@ -83,7 +83,7 @@ router.put("/:id", (req, res) => {
   res.json(updated);
 });
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", requireAuth, requireRole("owner"), (req, res) => {
   const id = Number(req.params.id);
   const info = db.prepare("DELETE FROM services WHERE id = ?").run(id);
 
