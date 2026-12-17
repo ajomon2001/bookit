@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 
-const db = new DatabaseSync("bookit.db");
+const db = new DatabaseSync(process.env.DB_PATH ?? "bookit.db");
 
 db.exec(`
   PRAGMA foreign_keys = ON;
@@ -21,7 +21,7 @@ db.exec(`
     FOREIGN KEY (service_id) REFERENCES services(id),
     FOREIGN KEY (user_id) REFERENCES users(id)
   );
-  
+
     CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,
